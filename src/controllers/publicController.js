@@ -1,5 +1,6 @@
 // src/controllers/publicController.js
 import User from "../models/User.js";
+import Cohort from "../models/Cohort.js";
 
 export const getPublicIdCard = async (req, res) => {
   try {
@@ -59,5 +60,29 @@ export const getPublicIdCard = async (req, res) => {
   } catch (err) {
     console.error("[public/id-card]", err);
     return res.status(500).json({ message: "Unable to verify student ID" });
+  }
+};
+
+export const getPublicCohorts = async (_req, res) => {
+  try {
+    const cohorts = await Cohort.find({
+      status: { $nin: ["archived", "deleted"] },
+    })
+      .select("_id name code courseTitle title")
+      .populate("courseId", "title")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const formatted = cohorts.map((c) => ({
+      _id: c._id,
+      name: c.name,
+      code: c.code || "",
+      courseTitle: c.courseId?.title || c.courseTitle || c.title || "",
+    }));
+
+    return res.status(200).json({ cohorts: formatted });
+  } catch (err) {
+    console.error("[public/cohorts]", err);
+    return res.status(500).json({ message: "Failed to load cohorts" });
   }
 };
